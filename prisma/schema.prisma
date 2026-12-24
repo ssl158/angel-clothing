@@ -6,3 +6,35 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+model User {
+  id           Int           @id @default(autoincrement()) @db.UnsignedInt
+  username     String        @db.VarChar(64)
+  passwordHash String        @map("password_hash") @db.Char(60)
+  role         String        @default("user") @db.VarChar(20)
+  status       Int           @default(1) @db.UnsignedTinyInt
+  createdAt    DateTime      @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt    DateTime?     @map("deleted_at") @db.DateTime(0)
+  entries      LedgerEntry[]
+
+  @@unique([username], map: "uk_user_username")
+  @@map("user")
+}
+
+model LedgerEntry {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  userId     Int       @map("user_id") @db.UnsignedInt
+  user       User      @relation(fields: [userId], references: [id], map: "fk_entry_user")
+  type       Int       @db.UnsignedTinyInt
+  amount     Decimal   @db.Decimal(10, 2)
+  category   String    @db.VarChar(20)
+  note       String?   @db.VarChar(200)
+  occurredAt DateTime  @map("occurred_at") @db.DateTime(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.DateTime(0)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.DateTime(0)
+  deletedAt  DateTime? @map("deleted_at") @db.DateTime(0)
+
+  @@index([userId, occurredAt])
+  @@map("ledger_entry")
+}
